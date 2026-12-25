@@ -94,13 +94,13 @@ public class GameBoard {
     	};
 
 
-    private Set<Hex> hexes = new HashSet<>();
-    private Set<HexCorner> hexCorners = new HashSet<>();
-    private Set<HexEdge> hexEdges = new HashSet<>();
-    private Set<Building> buildings = new HashSet<>();
-    private Set<Road> roads = new HashSet<>();
-    private Set<Harbor> harbors = new HashSet<>();
-    private Robber robber;
+    private final Set<Hex> hexes = new HashSet<>();
+    private final Set<HexCorner> hexCorners = new HashSet<>();
+    private final Set<HexEdge> hexEdges = new HashSet<>();
+    private final Set<Building> buildings = new HashSet<>();
+    private final Set<Road> roads = new HashSet<>();
+    private final Set<Harbor> harbors = new HashSet<>();
+    private final Robber robber;
     private Building setupBuilding;
 
     /**
@@ -110,7 +110,7 @@ public class GameBoard {
      * @param hexTypeList the list of hex types to populate the board tiles with
      */
     public GameBoard(List<HexType> hexTypeList) {
-        initializeHexes(hexTypeList);
+        this.robber = initializeHexes(hexTypeList);
         initializeWaterTiles();
         hexes.forEach(this::calculateCornersAndEdgesForHex);
         robber.visualize();
@@ -168,11 +168,13 @@ public class GameBoard {
      * The desert tile is excluded from numbering and is used to place the robber.
      *
      * @param hexTypeList the shuffled list of hex types used to populate the board
+     * @return the robber instance created for the desert tile
      */
-    private void initializeHexes(List<HexType> hexTypeList) {
+    private Robber initializeHexes(List<HexType> hexTypeList) {
         Random random = new Random();
         boolean desert = false;
         int startingPosition = random.nextInt(5);
+        Robber robber = null;
 
         for (int i = 0; i < coords.length; i++) {
             int[] coord = coords[i];
@@ -200,6 +202,7 @@ public class GameBoard {
             hexes.add(tile);
             spawn("hexagon", tile.getSpawnData());
         }
+        return robber;
     }
 
     /**
@@ -248,20 +251,25 @@ public class GameBoard {
      * @return true if the road was successfully built, false otherwise
      */
     public boolean buildRoad(Road road) {
+        if (road == null || road.getLocation() == null || road.getOwner() == null) {
+            FXGL.getDialogService().showMessageBox("Ungültige Straße!");
+            return false;
+        }
+        
         if (roads.stream().anyMatch(existingRoad -> existingRoad.getLocation().equals(road.getLocation()))) {
-            FXGL.getDialogService().showMessageBox("Road already exists at this location!");
+            FXGL.getDialogService().showMessageBox("Straße existiert bereits an dieser Position!");
             return false;
         }
 
         if (!isAdjacentToPlayerStructure(road.getLocation(), road.getOwner())) {
-            FXGL.getDialogService().showMessageBox("Road must be adjacent to your palced building!");
+            FXGL.getDialogService().showMessageBox("Straße muss an dein Gebäude angrenzen!");
             return false;
         }
         
         if(App.getGameController().getCurrentGameState().equals(GameState.SETUP_PHASE)) {
         	HexCorner[] corners = road.getLocation().getCorners();
         	if (!(corners[0].equals(setupBuilding.getLocation()) || corners[1].equals(setupBuilding.getLocation()))){
-        		FXGL.getDialogService().showMessageBox("Road must be adjacent to a your placed building");
+        		FXGL.getDialogService().showMessageBox("Straße muss an dein platziertes Gebäude angrenzen!");
         		return false;
         	}
         	

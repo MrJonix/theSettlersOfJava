@@ -6,6 +6,7 @@ import java.util.function.Consumer;
 import com.almasb.fxgl.dsl.FXGL;
 import de.dhbw_ravensburg.theSettlersOfJava.App;
 import de.dhbw_ravensburg.theSettlersOfJava.buildings.Building;
+import de.dhbw_ravensburg.theSettlersOfJava.game.GameConfig;
 import de.dhbw_ravensburg.theSettlersOfJava.buildings.Road;
 import de.dhbw_ravensburg.theSettlersOfJava.game.GameState;
 import de.dhbw_ravensburg.theSettlersOfJava.game.TradeOffer;
@@ -19,7 +20,6 @@ import javafx.collections.MapChangeListener;
 import javafx.collections.ObservableMap;
 import javafx.scene.paint.Color;
 
-import de.dhbw_ravensburg.theSettlersOfJava.units.Player;
 
 public class Player {
 
@@ -156,9 +156,8 @@ public class Player {
     public int getVictoryPoints() { return victoryPoints.get(); }
     public void setVictoryPoints(int vp) { 
     	victoryPoints.set(vp);
-    	if(vp >= 10) {
+    	if(vp >= GameConfig.WINNING_VICTORY_POINTS) {
     		new WinView().showWinScreen(this);
-    		
     	}
     }
 
@@ -173,11 +172,19 @@ public class Player {
 
     // Methoden zum Ressourcen ändern
     public void addResources(ResourceType type, int amount) {
+        if (type == null || amount < 0) {
+            System.err.println("Ungültige Ressourcen-Parameter: type=" + type + ", amount=" + amount);
+            return;
+        }
         int current = resources.getOrDefault(type, 0);
         resources.put(type, current + amount);
     }
 
     public boolean removeResources(ResourceType type, int amount) {
+        if (type == null || amount < 0) {
+            System.err.println("Ungültige Ressourcen-Parameter: type=" + type + ", amount=" + amount);
+            return false;
+        }
         int current = resources.getOrDefault(type, 0);
         if (current < amount) return false;
         resources.put(type, current - amount);

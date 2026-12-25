@@ -31,7 +31,7 @@ public class GameStatus {
      * Deletes the current list of players and resets it to an empty list.
      * This is typically used when starting a new game.
      */
-    public void deletePlayersList() {
+    public static void deletePlayersList() {
 		playerNames = new ArrayList<>();
 	}
    
@@ -40,7 +40,7 @@ public class GameStatus {
      *
      * @param p the {@link Player} instance to add
      */
-	public void addPlayer(Player p) {
+	public static void addPlayer(Player p) {
 		playerNames.add(p);
 	}
 }

@@ -1,5 +1,6 @@
 package de.dhbw_ravensburg.theSettlersOfJava.game;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -36,15 +37,15 @@ import javafx.util.Duration;
  */
 public class GameController {
 
-	private GameBoard board;
-	private Dice dice;
-	private NextPlayerButton nextPlayerbutton;
-	private List<Player> players = GameStatus.getPlayerNames();
+	private final GameBoard board;
+	private final Dice dice;
+	private final NextPlayerButton nextPlayerbutton;
+	private final List<Player> players;
 	private final ObjectProperty<Player> currentPlayer = new SimpleObjectProperty<>();
 	private GameState currentState = GameState.SETUP_PHASE;
 	private boolean firstSetup = true;
 	private Player currentLongestRoadPlayer = null;
-	private TradeUIController tradeUI;
+	private final TradeUIController tradeUI;
 	private boolean isDiscardingResources = false;
 
 	/**
@@ -52,12 +53,14 @@ public class GameController {
 	 * and trade functionality. Shuffles player order and gives debug resources.
 	 */
 	public GameController() {
+	    this.players = new ArrayList<>(GameStatus.getPlayerNames());
 	    initializePlayers();
 	    currentPlayer.set(players.get(0)); // Set initial player after shuffling
 	    initializeUI();
-	    initializeBoard();
-	    initializeDice();
-	    initializeTrade();
+	    this.board = new GameBoard(HexType.generateHexTypeList());
+	    this.dice = initializeDice();
+	    this.nextPlayerbutton = initializeNextPlayerButton();
+	    this.tradeUI = initializeTrade();
 	    //debugStartResources();
 	}
 
@@ -126,48 +129,36 @@ public class GameController {
 
 	    CurrentPlayerInfoUI currentPlayerUI = new CurrentPlayerInfoUI(currentPlayer);
 	    FXGL.addUINode(currentPlayerUI.getRoot(), 20, 20); // Adjust position as needed
-	    
-	    nextPlayerbutton = new NextPlayerButton( FXGL.getAppWidth() - Dice.SIZE - 20, 20);
-	    nextPlayerbutton.getView().setVisible(false);
-	}
-
-	/**
-	 * Initializes the game board with a randomized hex layout.
-	 */
-	private void initializeBoard() {
-	    board = new GameBoard(HexType.generateHexTypeList());
 	}
 
 	/**
 	 * Creates the dice UI and hides it initially.
 	 */
-	private void initializeDice() {
+	private Dice initializeDice() {
         double x = FXGL.getAppWidth() - Dice.SIZE - 20;
         double y = 20;
-	    dice = new Dice(x,y);
+	    Dice dice = new Dice(x,y);
 	    dice.getView().setVisible(false);
+	    return dice;
 	}
 	
 	/**
-	 * Grants debug resources to all players for testing purposes.
+	 * Creates the next player button and hides it initially.
 	 */
-	private void debugStartResources() {
-	    for (Player player : players) {
-	        player.addResources(ResourceType.WOOD, 20);
-	        player.addResources(ResourceType.BRICK, 20);
-	        player.addResources(ResourceType.WHEAT, 20);
-	        player.addResources(ResourceType.WOOL, 20);
-	        player.addResources(ResourceType.ORE, 20);
-	    }
+	private NextPlayerButton initializeNextPlayerButton() {
+	    NextPlayerButton button = new NextPlayerButton(FXGL.getAppWidth() - Dice.SIZE - 20, 20);
+	    button.getView().setVisible(false);
+	    return button;
 	}
+	
 	
 	/**
 	 * Initializes the trading system UI and logic.
 	 */
-	private void initializeTrade() {
-		tradeUI = new TradeUIController(this::getCurrentPlayer, players);
+	private TradeUIController initializeTrade() {
+		TradeUIController tradeUI = new TradeUIController(this::getCurrentPlayer, players);
 		tradeUI.initTradeButton();
-
+		return tradeUI;
 	}
 
 	/* ------------------ Game Phase Control ------------------ */
@@ -205,7 +196,8 @@ public class GameController {
 	            rollDice();
 	            break;
 	        default:
-	            System.out.println("Unbekannter Zustand: " + currentState);
+	            System.err.println("Unbekannter Zustand: " + currentState);
+	            break;
 	    }
 	}
 
@@ -224,12 +216,12 @@ public class GameController {
 	private void robberPhase() {
 	    currentState = GameState.ROBBER_PHASE;
 	    FXGL.getNotificationService().pushNotification("Du musst jetzt den Räuber versetzen");
-	    FXGL.getNotificationService().pushNotification("Alle Spieler mit mehr als 7 Karten müssen die Hälfte abgeben."); // Added for clarity
+	    FXGL.getNotificationService().pushNotification("Alle Spieler mit mehr als " + GameConfig.MAX_RESOURCES_BEFORE_DISCARD + " Karten müssen die Hälfte abgeben."); // Added for clarity
 	    nextPlayerbutton.getView().setVisible(false); // Hide next player button during discard/robber phase
 
 	    // Liste der Spieler, die mehr als 7 Karten haben
 	    List<Player> toDiscard = players.stream()
-	            .filter(p -> p.getResourceSize() > 7)
+	            .filter(p -> p.getResourceSize() > GameConfig.MAX_RESOURCES_BEFORE_DISCARD)
 	            .collect(Collectors.toList());
 	    
 	    if (toDiscard.size() > 0) {
@@ -416,7 +408,7 @@ public class GameController {
 	        int roadLength = board.getLongestRoadLength(p);
 	        p.longestRoadProperty().set(roadLength);
 
-	        if (roadLength >= 5 && roadLength > maxRoadLength) {
+	        if (roadLength >= GameConfig.MIN_ROAD_LENGTH_FOR_BONUS && roadLength > maxRoadLength) {
 	            maxRoadLength = roadLength;
 	            newLongestRoadPlayer = p;
 	        }
@@ -424,13 +416,13 @@ public class GameController {
 
 	    // If the longest road player changed, update victory points accordingly
 	    if (newLongestRoadPlayer != null && !newLongestRoadPlayer.equals(currentLongestRoadPlayer)) {
-	        // Remove 2 points from old longest road player
+	        // Remove points from old longest road player
 	        if (currentLongestRoadPlayer != null) {
-	            currentLongestRoadPlayer.setVictoryPoints(currentLongestRoadPlayer.getVictoryPoints() - 2);
+	            currentLongestRoadPlayer.setVictoryPoints(currentLongestRoadPlayer.getVictoryPoints() - GameConfig.LONGEST_ROAD_BONUS_POINTS);
 	        }
 
-	        // Add 2 points to new longest road player
-	        newLongestRoadPlayer.setVictoryPoints(newLongestRoadPlayer.getVictoryPoints() + 2);
+	        // Add points to new longest road player
+	        newLongestRoadPlayer.setVictoryPoints(newLongestRoadPlayer.getVictoryPoints() + GameConfig.LONGEST_ROAD_BONUS_POINTS);
 
 	        // Update the tracker
 	        currentLongestRoadPlayer = newLongestRoadPlayer;
@@ -438,8 +430,8 @@ public class GameController {
 
 	    // If no player qualifies for longest road (road length < 5)
 	    else if (newLongestRoadPlayer == null && currentLongestRoadPlayer != null) {
-	        // Remove 2 points from old holder and clear the reference
-	        currentLongestRoadPlayer.setVictoryPoints(currentLongestRoadPlayer.getVictoryPoints() - 2);
+	        // Remove points from old holder and clear the reference
+	        currentLongestRoadPlayer.setVictoryPoints(currentLongestRoadPlayer.getVictoryPoints() - GameConfig.LONGEST_ROAD_BONUS_POINTS);
 	        currentLongestRoadPlayer = null;
 	    }
 	}

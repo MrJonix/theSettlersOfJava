@@ -17,6 +17,7 @@ import com.almasb.fxgl.dsl.FXGL;
 import com.almasb.fxgl.input.Input;
 import com.almasb.fxgl.input.UserAction;
 
+import de.dhbw_ravensburg.theSettlersOfJava.game.GameConfig;
 import de.dhbw_ravensburg.theSettlersOfJava.game.GameController;
 import de.dhbw_ravensburg.theSettlersOfJava.game.GameStatus;
 import de.dhbw_ravensburg.theSettlersOfJava.graphics.CatanFactory;
@@ -32,11 +33,11 @@ import javafx.scene.input.KeyCode;
  * Initializes game settings, user input, scene, camera zoom, and taskbar integration.
  */
 public class App extends GameApplication {
-    private static int WIDTH = 1920;
-    private static int HEIGHT = 1080;
+    private static final int WIDTH = GameConfig.WINDOW_WIDTH;
+    private static final int HEIGHT = GameConfig.WINDOW_HEIGHT;
     private static GameController controller;
     private double zoom = 1.0;
-    private static GameStatus status = new GameStatus();
+    private static final GameStatus status = new GameStatus();
     
     /**
      * Initializes the FXGL game settings such as resolution, title, fullscreen, and menus.
@@ -48,9 +49,8 @@ public class App extends GameApplication {
         settings.setWidth(WIDTH);
         settings.setHeight(HEIGHT);
         settings.setFullScreenAllowed(true); 
-        //settings.setFullScreenFromStart(true);
-        settings.setTitle("SettlersOfJava");
-        settings.setAppIcon("icon.png");
+        settings.setTitle(GameConfig.GAME_TITLE);
+        settings.setAppIcon(GameConfig.ICON_PATH);
         settings.setMainMenuEnabled(true);
         setTaskbar("/assets/textures/icon.png");
         
@@ -170,6 +170,10 @@ public class App extends GameApplication {
     @Override
     protected void initGame() {
         getGameWorld().addEntityFactory(new CatanFactory());
+        
+        // Für Testzwecke: Erstelle vordefinierte Spieler
+        setupTestPlayers();
+        
         controller = new GameController();
         controller.setupPhase();
         
@@ -180,6 +184,16 @@ public class App extends GameApplication {
         viewport.setY(pos.getY() - HEIGHT / 2);
         FXGL.set("GameBoard", controller.getGameBoard());
 
+    }
+    
+    /**
+     * Erstellt Test-Spieler für die Entwicklung.
+     */
+    private void setupTestPlayers() {
+        GameStatus.deletePlayersList();
+        GameStatus.addPlayer(new de.dhbw_ravensburg.theSettlersOfJava.units.Player("Spieler 1", de.dhbw_ravensburg.theSettlersOfJava.units.PlayerColor.ORANGE));
+        GameStatus.addPlayer(new de.dhbw_ravensburg.theSettlersOfJava.units.Player("Spieler 2", de.dhbw_ravensburg.theSettlersOfJava.units.PlayerColor.BLUE));
+        GameStatus.addPlayer(new de.dhbw_ravensburg.theSettlersOfJava.units.Player("Spieler 3", de.dhbw_ravensburg.theSettlersOfJava.units.PlayerColor.GREEN));
     }
     
     /**

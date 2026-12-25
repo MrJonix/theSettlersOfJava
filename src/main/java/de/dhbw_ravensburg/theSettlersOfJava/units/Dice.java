@@ -6,6 +6,7 @@ import com.almasb.fxgl.dsl.FXGL;
 import com.almasb.fxgl.texture.Texture;
 
 import de.dhbw_ravensburg.theSettlersOfJava.App;
+import de.dhbw_ravensburg.theSettlersOfJava.game.GameConfig;
 import de.dhbw_ravensburg.theSettlersOfJava.game.GameController;
 import de.dhbw_ravensburg.theSettlersOfJava.game.GameState;
 import javafx.animation.FadeTransition;
@@ -30,8 +31,8 @@ import javafx.util.Duration;
  * displays an animated result view, and interacts with the GameController.
  */
 public class Dice {
-    public static final int SIZE = 60;
-    private final Random random = new Random();
+    public static final int SIZE = GameConfig.DICE_SIZE;
+    private static final Random RANDOM = new Random();
     private StackPane diceView;
     private VBox rollResultView;
 
@@ -131,8 +132,8 @@ public class Dice {
             return;
         }
 
-        int roll1 = random.nextInt(6) + 1;
-        int roll2 = random.nextInt(6) + 1;
+        int roll1 = RANDOM.nextInt(6) + 1;
+        int roll2 = RANDOM.nextInt(6) + 1;
         int total = roll1 + roll2;
         
         showDiceRollAnimation(roll1, roll2, total);
@@ -225,7 +226,7 @@ public class Dice {
             fallbackView.setFitWidth(80);
             fallbackView.setFitHeight(80);
             
-            System.out.println("Warnung: Konnte Würfelbild nicht laden: dice/dice_" + diceValue + ".png");
+            System.err.println("Warnung: Konnte Würfelbild nicht laden: dice/dice_" + diceValue + ".png");
             return fallbackView;
         }
     }
@@ -246,8 +247,8 @@ public class Dice {
         scaleIn.setToX(1.0);
         scaleIn.setToY(1.0);
         
-        // 3 second pause
-        PauseTransition pause = new PauseTransition(Duration.seconds(3));
+        // Pause basierend auf Konfiguration
+        PauseTransition pause = new PauseTransition(Duration.seconds(GameConfig.DICE_ANIMATION_DURATION_SECONDS));
         
         // Fade Out Animation
         FadeTransition fadeOut = new FadeTransition(Duration.millis(300), rollResultView);
